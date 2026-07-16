@@ -1,75 +1,159 @@
-SMS Spam Collection v.1
--------------------------
+# SpamGuardian
 
-1. DESCRIPTION
---------------
+SMS and email spam classifier powered by classical NLP and scikit-learn. Includes a Streamlit dashboard for interactive scanning and analytics, plus a FastAPI REST endpoint for integration.
 
-The SMS Spam Collection v.1 (hereafter the corpus) is a set of SMS tagged messages that have been collected for SMS Spam research. It contains one set of SMS messages in English of 5,574 messages, tagged acording being ham (legitimate) or spam. 
+## Features
 
-1.1. Compilation
-----------------
+- Real-time message classification (ham / spam) with confidence scores
+- TF-IDF + metadata features with Multinomial Naive Bayes (best of NB / Random Forest / Extra Trees by precision)
+- Insights dashboard: class balance, word clouds, distributions
+- Batch CSV / Excel classification
+- Optional REST API (`POST /predict`, `GET /health`)
+- User feedback logging for future retraining
 
-This corpus has been collected from free or free for research sources at the Web:
+## Architecture
 
-- A collection of between 425 SMS spam messages extracted manually from the Grumbletext Web site. This is a UK forum in which cell phone users make public claims about SMS spam messages, most of them without reporting the very spam message received. The identification of the text of spam messages in the claims is a very hard and time-consuming task, and it involved carefully scanning hundreds of web pages. The Grumbletext Web site is: http://www.grumbletext.co.uk/
-- A list of 450 SMS ham messages collected from Caroline Tag's PhD Theses available at http://etheses.bham.ac.uk/253/1/Tagg09PhD.pdf
-- A subset of 3,375 SMS ham messages of the NUS SMS Corpus (NSC), which is a corpus of about 10,000 legitimate messages collected for research at the Department of Computer Science at the National University of Singapore. The messages largely originate from Singaporeans and mostly from students attending the University. These messages were collected from volunteers who were made aware that their contributions were going to be made publicly available. The NUS SMS Corpus is avalaible at: http://www.comp.nus.edu.sg/~rpnlpir/downloads/corpora/smsCorpus/
-- The amount of 1,002 SMS ham messages and 322 spam messages extracted from the SMS Spam Corpus v.0.1 Big created by José María Gómez Hidalgo and public available at: http://www.esp.uem.es/jmgomez/smsspamcorpus/
+```
+User / Client
+    ├── Streamlit UI  (src/app.py)
+    └── FastAPI       (src/api.py)
+              └── classifier.py  →  models/*.pkl + metrics.json
+Training: src/train.py  →  models/
+```
 
+## Dataset
 
-1.2. Statistics
----------------
+Trained on the [UCI SMS Spam Collection](https://archive.ics.uci.edu/ml/datasets/SMS+Spam+Collection) (Almeida & Gómez Hidalgo). The labeled corpus is included under `data/` (`spam.csv` is tab-separated despite the extension).
 
-There is one collection:
+## Requirements
 
-- The SMS Spam Collection v.1 (text file: smsspamcollection) has a total of 4,827 SMS legitimate messages (86.6%) and a total of 747 (13.4%) spam messages.
+- Python 3.10+
+- Dependencies listed in `requirements.txt`
 
+## Setup
 
-1.3. Format
------------
+```bash
+cd spam-classifier
+python -m venv .venv
 
-The files contain one message per line. Each line is composed by two columns: one with label (ham or spam) and other with the raw text. Here are some examples:
+# Windows
+.venv\Scripts\activate
 
-ham   What you doing?how are you?
-ham   Ok lar... Joking wif u oni...
-ham   dun say so early hor... U c already then say...
-ham   MY NO. IN LUTON 0125698789 RING ME IF UR AROUND! H*
-ham   Siva is in hostel aha:-.
-ham   Cos i was out shopping wif darren jus now n i called him 2 ask wat present he wan lor. Then he started guessing who i was wif n he finally guessed darren lor.
-spam   FreeMsg: Txt: CALL to No: 86888 & claim your reward of 3 hours talk time to use from your phone now! ubscribe6GBP/ mnth inc 3hrs 16 stop?txtStop
-spam   Sunshine Quiz! Win a super Sony DVD recorder if you canname the capital of Australia? Text MQUIZ to 82277. B
-spam   URGENT! Your Mobile No 07808726822 was awarded a L2,000 Bonus Caller Prize on 02/09/03! This is our 2nd attempt to contact YOU! Call 0871-872-9758 BOX95QU
+# macOS / Linux
+source .venv/bin/activate
 
-Note: messages are not chronologically sorted.
+pip install -r requirements.txt
+python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords')"
+```
 
+NLTK corpora are also listed in `nltk.txt` for Heroku-style builds.
 
-2. USAGE
---------
+## Run
 
-We offer a comprehensive study of this corpus in the following paper that is under review. This work presents a number of statistics, studies and baseline results for several machine learning methods.
+### Streamlit UI (primary)
 
-[1] Almeida, T.A., Gómez Hidalgo, J.M., Yamakami, A. Contributions to the study of SMS Spam Filtering: New Collection and Results. Proceedings of the 2011 ACM Symposium on Document Engineering (ACM DOCENG'11), Mountain View, CA, USA, 2011. (Under review)
+```bash
+streamlit run src/app.py
+```
 
+Open the URL shown in the terminal (typically `http://localhost:8501`).
 
-3. ABOUT
---------
+### REST API
 
-The corpus has been collected by Tiago Agostinho de Almeida (http://www.dt.fee.unicamp.br/~tiago) and José María Gómez Hidalgo (http://www.esp.uem.es/jmgomez).
+From the project root:
 
-We would like to thank Dr. Min-Yen Kan (http://www.comp.nus.edu.sg/~kanmy/) and his team for making the NUS SMS Corpus available. See: http://www.comp.nus.edu.sg/~rpnlpir/downloads/corpora/smsCorpus/. He is currently collecting a bigger SMS corpus at: http://wing.comp.nus.edu.sg:8080/SMSCorpus/
+```bash
+uvicorn src.api:app --reload --host 127.0.0.1 --port 8000
+```
 
-4. LICENSE/DISCLAIMER
----------------------
+Or:
 
-We would appreciate if:
+```bash
+python -m src.api
+```
 
-- In case you find this corpus useful, please make a reference to previous paper and the web page: http://www.dt.fee.unicamp.br/~tiago/smsspamcollection/ in your papers, research, etc.
-- Send us a message to tiago@dt.fee.unicamp.br in case you make use of the corpus.
+The API binds to **localhost** by default. Use `--host 0.0.0.0` only when you intentionally expose it on a network.
 
-The SMS Spam Collection v.1 is provided for free and with no limitations excepting:
+### Retrain
 
-1. Tiago Agostinho de Almeida and José María Gómez Hidalgo hold the copyrigth (c) for the SMS Spam Collection v.1.
+```bash
+python src/train.py
+```
 
-2. No Warranty/Use At Your Risk. THE CORPUS IS MADE AT NO CHARGE. ACCORDINGLY, THE CORPUS IS PROVIDED `AS IS,' WITHOUT WARRANTY OF ANY KIND, INCLUDING WITHOUT LIMITATION THE WARRANTIES THAT THEY ARE MERCHANTABLE, FIT FOR A PARTICULAR PURPOSE OR NON-INFRINGING. YOU ARE SOLELY RESPONSIBLE FOR YOUR USE, DISTRIBUTION, MODIFICATION, REPRODUCTION AND PUBLICATION OF THE CORPUS AND ANY DERIVATIVE WORKS THEREOF BY YOU AND ANY OF YOUR SUBLICENSEES (COLLECTIVELY, `YOUR CORPUS USE'). THE ENTIRE RISK AS TO YOUR CORPUS USE IS BORNE BY YOU. YOU AGREE TO INDEMNIFY AND HOLD THE COPYRIGHT HOLDERS, AND THEIR AFFILIATES HARMLESS FROM ANY CLAIMS ARISING FROM OR RELATING TO YOUR CORPUS USE.
+This writes `models/model.pkl`, `vectorizer.pkl`, `label_encoder.pkl`, `model_name.txt`, and `metrics.json` (used by the Model Performance page).
 
-3. Limitation of Liability. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR THEIR AFFILIATES, OR THE CORPUS CONTRIBUTING EDITORS, BE LIABLE FOR ANY INDIRECT, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES, INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF GOODWILL OR ANY AND ALL OTHER COMMERCIAL DAMAGES OR LOSSES, EVEN IF ADVISED OF THE POSSIBILITY THEREOF, AND REGARDLESS OF WHETHER ANY CLAIM IS BASED UPON ANY CONTRACT, TORT OR OTHER LEGAL OR EQUITABLE THEORY, RELATING OR ARISING FROM THE CORPUS, YOUR CORPUS USE OR THIS LICENSE AGREEMENT.
+## API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/health` | Liveness check |
+| `POST` | `/predict` | Classify a message |
+
+**Request**
+
+```json
+{
+  "message": "Congratulations! You won a free iPhone."
+}
+```
+
+**Response**
+
+```json
+{
+  "label": "spam",
+  "confidence": 0.91,
+  "model": "MultinomialNB",
+  "is_spam": true
+}
+```
+
+Messages must be non-empty and at most 10,000 characters.
+
+**Example**
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d "{\"message\": \"Your message here\"}"
+```
+
+Interactive docs: `http://127.0.0.1:8000/docs`
+
+## Project layout
+
+```
+spam-classifier/
+├── data/                 # Training corpus
+├── feedback/             # Runtime feedback (gitignored *.jsonl)
+├── models/               # Trained artifacts + metrics.json
+├── src/
+│   ├── app.py            # Streamlit UI
+│   ├── api.py            # FastAPI service
+│   ├── classifier.py     # Inference (cached artifact load)
+│   ├── train.py          # Training pipeline
+│   ├── preprocessing.py  # Text transforms
+│   ├── analytics.py      # Dataset insights
+│   └── feedback.py       # Feedback store
+├── requirements.txt
+├── Procfile              # Streamlit deploy entry
+├── setup.sh
+└── nltk.txt
+```
+
+## Security notes
+
+This project is intended for **local demos and learning**, not production spam filtering as-is.
+
+- The API has **no authentication**. Do not expose it publicly without auth, rate limiting, and a reverse proxy.
+- Model files are **pickles**. Only load artifacts you trust; malicious pickles can execute code on load.
+- User feedback may contain personal message text; `feedback/*.jsonl` is gitignored.
+- Message length is capped to reduce abuse of CPU/memory during classification.
+
+## Deploy (Heroku-style)
+
+`Procfile` runs Streamlit after `setup.sh` writes a Streamlit server config. Set the platform `PORT` as usual.
+
+## License / attribution
+
+Application code is provided as-is for educational use. Dataset rights remain with the UCI SMS Spam Collection authors; see `data/readme` for collection details.
