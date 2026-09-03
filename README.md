@@ -23,7 +23,7 @@ Training: src/train.py  →  models/
 
 ## Dataset
 
-Trained on the [UCI SMS Spam Collection](https://archive.ics.uci.edu/ml/datasets/SMS+Spam+Collection) (Almeida & Gómez Hidalgo). The labeled corpus is included under `data/` (`spam.csv` is tab-separated despite the extension).
+Trained on the module of [UCI SMS Spam Collection](https://archive.ics.uci.edu/ml/datasets/SMS+Spam+Collection) (Almeida & Gómez Hidalgo). The labeled corpus is included under `data/` (`spam.csv` is tab-separated despite the extension).
 
 ## Requirements
 
