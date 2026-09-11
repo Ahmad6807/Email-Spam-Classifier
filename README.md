@@ -1,4 +1,4 @@
-# SpamGuardian
+# SpamProtector
 
 SMS and email spam classifier powered by classical NLP and scikit-learn. Includes a Streamlit dashboard for interactive scanning and analytics, plus a FastAPI REST endpoint for integration.
 
