@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{data/**,feedback/**,src/__pycache__/**,src/app.py,src/analytics.py,src/train.py,setup.sh,Procfile,nltk.txt,**/*.zip}"
+    }
+  }
+}

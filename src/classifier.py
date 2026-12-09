@@ -1,12 +1,17 @@
 import pickle
 import os
+import json
+from functools import lru_cache
 import numpy as np
 from preprocessing import transform_text, extract_metadata
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), '..', 'models')
+METRICS_PATH = os.path.join(MODEL_DIR, 'metrics.json')
 
 
+@lru_cache(maxsize=1)
 def load_artifacts():
+    """Load the pickled model once per process and reuse it for every request."""
     with open(os.path.join(MODEL_DIR, 'model.pkl'), 'rb') as f:
         model = pickle.load(f)
     with open(os.path.join(MODEL_DIR, 'vectorizer.pkl'), 'rb') as f:
@@ -16,6 +21,15 @@ def load_artifacts():
     with open(os.path.join(MODEL_DIR, 'model_name.txt'), 'r') as f:
         model_name = f.read().strip()
     return model, vectorizer, le, model_name
+
+
+@lru_cache(maxsize=1)
+def load_metrics():
+    """Read models/metrics.json. Returns None when the file is missing."""
+    if not os.path.exists(METRICS_PATH):
+        return None
+    with open(METRICS_PATH, 'r', encoding='utf-8') as f:
+        return json.load(f)
 
 
 def predict_message(text):
